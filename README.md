@@ -7,6 +7,7 @@ A Cloudflare Workers dashboard that monitors which users have disabled the WARP 
 - **Summary cards** -- event counts across 7 time periods (rolling and calendar-based)
 - **Events table** -- paginated list of toggle-off events with user email, device ID, hostname, serial number, and timestamp
 - **Top 5 offenders** -- ranked by number of toggle-off events per period
+- **CSV export** -- download all events for the selected time period as a CSV file
 - **On-demand sync** -- "Sync Now" button to pull fresh data without waiting for the hourly cron
 - **Local timezone** -- timestamps converted to the admin's local timezone in the browser
 - **Hourly auto-sync** -- cron trigger fetches new events from the DEX API every hour
@@ -101,6 +102,7 @@ src/
     events.ts           # GET /api/events
     top-offenders.ts    # GET /api/top-offenders
     sync.ts             # POST /api/sync
+    export.ts           # GET /api/export -- CSV download
   templates/
     dashboard.ts        # HTML template with inline CSS/JS
   utils/
@@ -116,6 +118,7 @@ src/
 | `GET` | `/api/summary` | Event counts per time period |
 | `GET` | `/api/events` | Paginated event list |
 | `GET` | `/api/top-offenders` | Top 5 users by event count |
+| `GET` | `/api/export` | Download events as CSV file |
 | `POST` | `/api/sync` | Trigger on-demand data sync |
 
 ## License
