@@ -186,6 +186,20 @@ Triggers an on-demand data sync from the DEX API. Runs the same sync logic as th
 }
 ```
 
+#### `GET /api/export?period={period}`
+
+Returns all toggle-off events for a given time period as a downloadable CSV file.
+
+**Query Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `period` | string | Yes | One of the period keys: `last_24h`, `last_7d`, `last_15d`, `last_30d`, `today`, `this_week`, `this_month` |
+
+**Response:** `Content-Type: text/csv;charset=UTF-8` with `Content-Disposition: attachment; filename="warp-toggle-off_{period}_{date}.csv"`
+
+CSV columns: `User Email`, `Device ID`, `Hostname`, `Serial Number`, `Timestamp`
+
 #### `GET /api/top-offenders?period={period}`
 
 Returns the top 5 users by number of toggle-off events.
@@ -234,6 +248,7 @@ Returns the top 5 users by number of toggle-off events.
 | FR-009 | **Empty states** | When no events exist for a selected time period, the dashboard shows a clear "No toggle-off events" message instead of an empty table. | P1 |
 | FR-010 | **DEX API pagination during sync** | The sync process handles paginated API responses, fetching all pages until all events in the time window are retrieved. The DEX API requires `from`/`to` (ISO 8601) and `page`/`per_page` (max 50) query parameters. The sync uses `type=toggle&toggle=off` server-side filters. | P0 |
 | FR-011 | **On-demand sync** | The dashboard header includes a "Sync Now" button that triggers `POST /api/sync`. While syncing, the button is disabled with a spinning icon. On completion, a success/error status message is shown for 5 seconds, and the dashboard data is automatically refreshed. | P0 |
+| FR-012 | **CSV export** | The events table section includes an "Export CSV" button. Clicking it downloads all events for the currently selected time period as a CSV file. The file is named `warp-toggle-off_{period}_{date}.csv` and includes columns: User Email, Device ID, Hostname, Serial Number, Timestamp. | P1 |
 
 ---
 
@@ -284,7 +299,8 @@ project-root/
 │   │   ├── summary.ts        # GET /api/summary
 │   │   ├── events.ts         # GET /api/events
 │   │   ├── top-offenders.ts  # GET /api/top-offenders
-│   │   └── sync.ts           # POST /api/sync — on-demand data sync
+│   │   ├── sync.ts           # POST /api/sync — on-demand data sync
+│   │   └── export.ts         # GET /api/export — CSV file download
 │   ├── db/
 │   │   ├── schema.sql        # D1 table creation and indexes
 │   │   └── queries.ts        # Reusable D1 query functions
@@ -351,7 +367,7 @@ project-root/
 | **Toggle-on event tracking** | Not needed for MVP. Could be added later to calculate WARP-off duration per user. |
 | **Alerting (email/Slack on toggle-off)** | Adds complexity (Queues, external webhooks). Defer until the dashboard proves its value. |
 | **Multi-account support** | Current scope is a single Cloudflare account. Multi-account would require account selection UI and multiple API tokens. |
-| **CSV/PDF export** | Nice-to-have. Can be added as a `/api/export?format=csv` route later. |
+| **PDF export** | CSV export is implemented. PDF export could be added later using a library like `jsPDF` or server-side PDF generation. |
 | **User search/filter** | The events table could support a search box to filter by email or hostname. Deferred to keep the first version simple. |
 | **Charting / trend visualization** | A line chart showing toggle-off events over time would be useful but adds JS complexity (e.g., Chart.js). Defer to v2. |
 | **D1 scaling** | At 30-day retention with hourly syncs, D1 should handle the data volume comfortably. If the org grows significantly, consider partitioning or archiving to R2. |

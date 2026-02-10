@@ -92,3 +92,25 @@
 | `.git/config` | Remote origin changed from `new-project-template.git` to `warp-events.git` |
 
 **Change request:** CR-004
+
+## 2026-02-10 — CR-005: CSV file export
+
+**Description:** Added an "Export CSV" button to the events table that downloads all toggle-off events for the currently selected time period as a CSV file.
+
+**Files created:**
+
+| File | Purpose |
+|------|---------|
+| `src/routes/export.ts` | `GET /api/export?period={period}` — queries all events for the period, builds CSV with proper escaping, returns as downloadable attachment |
+
+**Files modified:**
+
+| File | Changes |
+|------|---------|
+| `src/db/queries.ts` | Added `getAllEventsByPeriod()` function — fetches all events for a period with no pagination limit |
+| `src/index.ts` | Added import for `handleExport`, added `GET /api/export` route |
+| `src/templates/dashboard.ts` | Added "Export CSV" button with download SVG icon in events section header, CSS for `.export-btn` and `.section-header-row`, client-side JS to trigger CSV download via `window.location.href` |
+| `design/prd.md` | Added `GET /api/export` endpoint docs, added FR-012 for CSV export, added `export.ts` to file structure, updated Future Considerations (CSV done, PDF deferred) |
+
+**Linked requirements:** FR-012
+**Change request:** CR-005

@@ -5,6 +5,7 @@ import { handleSummary } from "./routes/summary";
 import { handleEvents } from "./routes/events";
 import { handleTopOffenders } from "./routes/top-offenders";
 import { handleSync } from "./routes/sync";
+import { handleExport } from "./routes/export";
 import { jsonError } from "./utils/response";
 
 export default {
@@ -50,6 +51,10 @@ export default {
 
       if (path === "/api/top-offenders") {
         return handleTopOffenders(request, env);
+      }
+
+      if (path === "/api/export") {
+        return handleExport(request, env);
       }
 
       return jsonError("Not found", 404);

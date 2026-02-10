@@ -14,7 +14,7 @@
 ## Outstanding
 
 <!-- 
-### CR-005: Short title
+### CR-006: Short title
 **Priority:** P0 / P1 / P2
 **Description:** What needs to change and why.
 **References:** (optional) List any files in design/references/ that provide context.
@@ -27,6 +27,14 @@
 ---
 
 ## Finalized
+
+### CR-005: Create CSV file export
+**Priority:** P1
+**Description:**
+Add an "Export CSV" button to the dashboard events table that allows admins to download all toggle-off events for the currently selected time period as a CSV file.
+**Status:** Completed
+**Date:** 2026-02-10
+**Summary:** Created `GET /api/export?period={period}` route that queries all events (no pagination limit) and returns a downloadable CSV with proper escaping. Added `getAllEventsByPeriod()` query function. Added "Export CSV" button with download icon in the events section header. Client-side JS triggers the download by navigating to the export URL with the current period. CSV filename follows the pattern `warp-toggle-off_{period}_{date}.csv`.
 
 ### CR-004: Commit and push to GitHub
 **Priority:** P0

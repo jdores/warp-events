@@ -163,6 +163,30 @@ export async function getEventsByPeriod(
 }
 
 /**
+ * Get all events for a period (no pagination), newest first.
+ * Used for CSV export.
+ */
+export async function getAllEventsByPeriod(
+  db: D1Database,
+  period: PeriodKey,
+  now: Date
+): Promise<Omit<WarpToggleOffEvent, "synced_at">[]> {
+  const start = getPeriodStartISO(period, now);
+
+  const { results } = await db
+    .prepare(
+      `SELECT id, device_id, hostname, serial_number, user_email, timestamp
+       FROM warp_toggle_off_events
+       WHERE timestamp >= ?
+       ORDER BY timestamp DESC`
+    )
+    .bind(start)
+    .all<Omit<WarpToggleOffEvent, "synced_at">>();
+
+  return results ?? [];
+}
+
+/**
  * Get top N users by toggle-off event count for a period.
  */
 export async function getTopOffenders(

@@ -505,6 +505,35 @@ export function renderDashboard(data: DashboardData): string {
     .sync-status.success { color: #059669; }
     .sync-status.error { color: #dc2626; }
 
+    /* Export button */
+    .export-btn {
+      padding: 0.35rem 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #fff;
+      color: #374151;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .export-btn:hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
     /* Footer */
     footer {
       margin-top: 2.5rem;
@@ -550,7 +579,15 @@ export function renderDashboard(data: DashboardData): string {
       <!-- Events Table -->
       <div class="section" id="events-section">
         <div class="section-header">
-          <h2>Toggle-Off Events</h2>
+          <div class="section-header-row">
+            <h2>Toggle-Off Events</h2>
+            <button class="export-btn" id="export-btn">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M8 2v8M8 10l-3-3M8 10l3-3M3 13h10"/>
+              </svg>
+              Export CSV
+            </button>
+          </div>
         </div>
         <div class="section-body" id="events-body">
           ${eventsTable(data.events)}
@@ -802,6 +839,11 @@ export function renderDashboard(data: DashboardData): string {
               syncStatus.className = "sync-status";
             }, 5000);
           });
+      });
+
+      // Export CSV button
+      document.getElementById("export-btn").addEventListener("click", function() {
+        window.location.href = "/api/export?period=" + encodeURIComponent(currentPeriod);
       });
     })();
   </script>
