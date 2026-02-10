@@ -1,0 +1,20 @@
+name = "warp-toggle-off"
+main = "src/index.ts"
+compatibility_date = "2025-02-10"
+
+# Disable workers.dev — only accessible via custom domain
+workers_dev = false
+
+# Custom domain
+routes = [
+  { pattern = "warpevents.jdores.xyz", custom_domain = true }
+]
+
+# Hourly cron trigger for DEX API sync
+[triggers]
+crons = ["0 * * * *"]
+
+# D1 database binding
+[[d1_databases]]
+binding = "DB"
+database_name = "warp-toggle-off-db"

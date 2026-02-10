@@ -1,75 +1,123 @@
-# New Project Template
+# WARP Toggle-Off Dashboard
 
-A reusable project template for building Cloudflare Developer Platform products using an AI-assisted workflow. The idea is to go from a raw product idea to a technical PRD to working code, with an LLM as your collaborator at every step.
+A Cloudflare Workers dashboard that monitors which users have disabled the WARP client in your Zero Trust organization. It syncs toggle-off events from the [Cloudflare DEX API](https://developers.cloudflare.com/api/resources/zero_trust/subresources/dex/subresources/warp_change_events/methods/get/) into a D1 database and presents them in a clean, server-rendered UI.
 
-## How it works
+## Features
 
-1. **Write your idea** in `design/initial-idea.md`
-2. **Run `/kickoff`** — the LLM reads your idea and asks clarifying questions (Discovery phase)
-3. **Say "generate PRD"** — the LLM writes a structured PRD to `design/prd.md`
-4. **Write change requests** in `design/change-request.md` as you iterate
-5. **Run `/change`** — the LLM implements the requests, updates the PRD, and logs everything
-6. **Starting a new session?** Run `/resume` first to get the LLM up to speed, then `/change`
+- **Summary cards** -- event counts across 7 time periods (rolling and calendar-based)
+- **Events table** -- paginated list of toggle-off events with user email, device ID, hostname, serial number, and timestamp
+- **Top 5 offenders** -- ranked by number of toggle-off events per period
+- **On-demand sync** -- "Sync Now" button to pull fresh data without waiting for the hourly cron
+- **Local timezone** -- timestamps converted to the admin's local timezone in the browser
+- **Hourly auto-sync** -- cron trigger fetches new events from the DEX API every hour
+- **30-day retention** -- old events are automatically cleaned up
 
-Every decision, change, and its rationale lives in files — not buried in chat history.
+## Architecture
 
-## Project structure
+| Service | Purpose |
+|---------|---------|
+| **Workers** | Serves the dashboard, API routes, and runs the hourly sync |
+| **D1** | Stores toggle-off events with SQL support for filtering and aggregation |
+| **Cron Triggers** | Hourly scheduled sync (`0 * * * *`) |
+| **Secrets** | Stores `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` |
 
-```
-project-root/
-├── .opencode/
-│   └── commands/
-│       ├── kickoff.md            /kickoff — start PRD discovery
-│       ├── resume.md             /resume  — catch up a new LLM session
-│       └── change.md             /change  — implement change requests
-├── design/
-│   ├── prd-creator.md            instructions and PRD format for the LLM
-│   ├── initial-idea.md           your raw product idea (you create this)
-│   ├── prd.md                    generated PRD (kept up to date)
-│   ├── change-request.md         outstanding and finalized change requests
-│   ├── changelog.md              log of all code changes
-│   ├── references/               context for the LLM (screenshots, logs, mockups)
-│   └── assets/                   app files for the LLM to integrate (originals stay here)
-├── manual-prompts.md             copy-paste prompts for non-OpenCode tools
-└── src/
-    └── ...                       implemented code
-```
+Access control is handled separately via [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/).
 
-## OpenCode commands
+## Prerequisites
 
-This template includes three custom [OpenCode](https://opencode.ai) commands in `.opencode/commands/`:
+- [Node.js](https://nodejs.org/) (v18+)
+- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) (v4+)
+- A Cloudflare account with Zero Trust enabled
+- A Cloudflare API token with `Account > Zero Trust > DEX > Read` permission
 
-### `/kickoff`
+## Setup
 
-Starts the PRD discovery phase. The LLM reads `design/prd-creator.md` and `design/initial-idea.md`, then asks you clarifying questions before proposing anything. When you're satisfied, say "generate PRD" and it writes the output to `design/prd.md`.
+1. **Clone the repo and install dependencies:**
 
-### `/resume`
+   ```bash
+   git clone https://github.com/jdores/warp-events.git
+   cd warp-events
+   npm install
+   ```
 
-Catches up a new LLM session on the current project state. The LLM reads the PRD, changelog, and change requests, then explores the existing code in `src/`. It gives you a summary of what's been built, what's outstanding, and any questions — without making changes until you say so. Run this at the start of every new session before `/change`.
+2. **Create a `.env` file** in the project root:
 
-### `/change`
+   ```
+   CLOUDFLARE_ACCOUNT_ID=<your-account-id>
+   ```
 
-Processes outstanding change requests. The LLM reads the current PRD and `design/change-request.md`, implements each request, updates the PRD, moves completed requests to the Finalized section, and logs everything to `design/changelog.md`.
+   This file is gitignored and used by Wrangler to resolve the account at deploy time.
 
-## Using without OpenCode
+3. **Create the D1 database:**
 
-If you're using Cursor, Claude, ChatGPT, or any other tool, copy and paste the prompts from `manual-prompts.md` instead.
+   ```bash
+   npx wrangler d1 create warp-toggle-off-db
+   ```
 
-## Getting started
+4. **Set Worker secrets:**
+
+   ```bash
+   npx wrangler secret put CLOUDFLARE_API_TOKEN
+   npx wrangler secret put CLOUDFLARE_ACCOUNT_ID
+   ```
+
+5. **Deploy the Worker:**
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+6. **Run the D1 migration:**
+
+   ```bash
+   npx wrangler d1 execute warp-toggle-off-db --file=src/db/schema.sql --remote
+   ```
+
+7. **Configure Cloudflare Access** to protect the dashboard URL.
+
+## Development
 
 ```bash
-git clone https://github.com/jdores/new-project-template.git my-new-project
-cd my-new-project
+# Run the D1 migration locally
+npx wrangler d1 execute warp-toggle-off-db --local --file=src/db/schema.sql
+
+# Start local dev server
+npx wrangler dev
 ```
 
-Then:
-1. Create `design/initial-idea.md` with your product idea
-2. Open OpenCode and run `/kickoff`
+## Project Structure
 
-## Key conventions
+```
+src/
+  index.ts              # Worker entry point: fetch & scheduled handlers
+  sync.ts               # DEX API sync logic
+  types.ts              # TypeScript interfaces
+  db/
+    schema.sql          # D1 table and indexes
+    queries.ts          # D1 query functions
+  routes/
+    dashboard.ts        # GET / -- server-rendered HTML
+    summary.ts          # GET /api/summary
+    events.ts           # GET /api/events
+    top-offenders.ts    # GET /api/top-offenders
+    sync.ts             # POST /api/sync
+  templates/
+    dashboard.ts        # HTML template with inline CSS/JS
+  utils/
+    periods.ts          # Time period definitions
+    response.ts         # Response helpers
+```
 
-- **`design/references/`** is for context only (screenshots, logs, mockups) — these files are never deployed
-- **`design/assets/`** is for app files the LLM should integrate into the project — originals always stay here
-- **`design/prd.md`** is always kept up to date — it represents the current spec, not the original
-- **`design/changelog.md`** tracks every code change with timestamps, files modified, and linked requirements
-- **`design/change-request.md`** uses numbered IDs (CR-001, CR-002, ...) with priority, description, and acceptance criteria
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/` | Dashboard HTML |
+| `GET` | `/api/summary` | Event counts per time period |
+| `GET` | `/api/events` | Paginated event list |
+| `GET` | `/api/top-offenders` | Top 5 users by event count |
+| `POST` | `/api/sync` | Trigger on-demand data sync |
+
+## License
+
+MIT
