@@ -6,7 +6,7 @@
 Cloudflare Zero Trust admins have no convenient way to see which users have disabled the WARP client on their devices, how often it happens, and who the repeat offenders are — the data exists in the DEX API but requires manual API calls and scripting to analyze.
 
 ### Proposed Solution
-A server-rendered dashboard deployed on Cloudflare Workers that syncs WARP toggle-off events hourly from the DEX API into a D1 database and presents summary statistics, a filterable event log, and a top-offenders leaderboard across multiple time periods.
+A server-rendered dashboard deployed on Cloudflare Workers that syncs WARP toggle-off events hourly from the DEX API into a D1 database and presents summary statistics, a filterable event log, and a top-offenders leaderboard across multiple time periods. Admins can trigger an on-demand sync from the dashboard and export event data as a CSV file.
 
 ### Target User Persona
 A small group of Zero Trust administrators for a single Cloudflare account who need visibility into WARP client compliance. Access to the dashboard is restricted via Cloudflare Access (managed separately, outside the scope of this project).
@@ -27,8 +27,11 @@ graph TD
 
         BROWSER[Admin Browser] -->|GET /| WORKER_HTTP[Worker - HTTP Handler]
         BROWSER -->|GET /api/*| WORKER_HTTP
+        BROWSER -->|POST /api/sync| WORKER_HTTP
+        BROWSER -->|GET /api/export| WORKER_HTTP
         WORKER_HTTP -->|query| D1
-        WORKER_HTTP -->|serve HTML/JSON| BROWSER
+        WORKER_HTTP -->|serve HTML/JSON/CSV| BROWSER
+        WORKER_HTTP -->|trigger on-demand sync| WORKER
 
         ACCESS[Cloudflare Access] -.->|protects| WORKER_HTTP
     end

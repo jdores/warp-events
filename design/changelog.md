@@ -114,3 +114,15 @@
 
 **Linked requirements:** FR-012
 **Change request:** CR-005
+
+## 2026-02-13 — PRD Overview and Diagram update
+
+**Description:** Updated the PRD's Proposed Solution text and System Diagram to reflect the on-demand sync (FR-011) and CSV export (FR-012) features that were added in CR-002 and CR-005 but not reflected in those sections.
+
+**Files modified:**
+
+| File | Changes |
+|------|---------|
+| `design/prd.md` | Added on-demand sync and CSV export mention to Proposed Solution sentence. Added `POST /api/sync`, `GET /api/export`, and on-demand sync trigger edge to the Mermaid system diagram. Updated response label to `HTML/JSON/CSV`. |
+
+**Rationale:** Keeping the Overview and System Diagram consistent with the current feature set.
